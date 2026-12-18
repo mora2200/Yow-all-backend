@@ -8,6 +8,7 @@ import {
 import { EMPTY_CHANNEL_STOCK, toChannelStock } from '../common/stock';
 import { mapToRecord } from '../common/utils/map-record';
 import { parseObjectId } from '../common/utils/object-id';
+import { resolveLocalizedPair } from '../common/utils/locale-label';
 import { resolvePromotionPrice } from '../common/utils/product-discount';
 import {
   Product,
@@ -33,13 +34,22 @@ export class StorefrontCatalogService {
       .find({ isActive: true })
       .sort({ name: 1 })
       .exec();
-    return categories.map((category) => ({
-      id: category.id,
-      name: category.name,
-      imageUrl: category.imageUrl,
-      backgroundImage: category.backgroundImage ?? '',
-      slug: slugify(category.name),
-    }));
+    return categories.map((category) => {
+      const names = resolveLocalizedPair({
+        en: category.nameEn,
+        ar: category.nameAr,
+        legacy: category.name,
+      });
+      return {
+        id: category.id,
+        name: names.primary,
+        nameEn: names.en,
+        nameAr: names.ar,
+        imageUrl: category.imageUrl,
+        backgroundImage: category.backgroundImage ?? '',
+        slug: slugify(names.en || names.primary),
+      };
+    });
   }
 
   async listProducts(query: StorefrontProductsQueryDto) {
@@ -72,7 +82,7 @@ export class StorefrontCatalogService {
     let cursor = this.productModel
       .find(filter)
       .sort(sortSpec(query.sort))
-      .populate('categoryId', 'name backgroundImage');
+      .populate('categoryId', 'name nameEn nameAr backgroundImage');
     if (limit != null && !priceSort) {
       cursor = cursor.limit(limit);
     }
@@ -110,7 +120,7 @@ export class StorefrontCatalogService {
   async getProduct(id: string) {
     const product = await this.productModel
       .findOne({ _id: parseObjectId(id, 'productId'), isAvailable: true })
-      .populate('categoryId', 'name backgroundImage')
+      .populate('categoryId', 'name nameEn nameAr backgroundImage')
       .exec();
     if (!product) {
       throw new NotFoundException('Product not found');
@@ -135,7 +145,14 @@ export class StorefrontCatalogService {
     const categories = await this.categoryModel
       .find({ isActive: true })
       .exec();
-    const match = categories.find((category) => slugify(category.name) === slug);
+    const match = categories.find((category) => {
+      const names = resolveLocalizedPair({
+        en: category.nameEn,
+        ar: category.nameAr,
+        legacy: category.name,
+      });
+      return slugify(names.en || names.primary) === slug;
+    });
     return match?._id ?? null;
   }
 
@@ -160,14 +177,24 @@ export class StorefrontCatalogService {
     }));
     const hasVariants =
       variants.length > 0 || availableCombinations.length > 0;
+    const names = resolveLocalizedPair({
+      en: product.nameEn,
+      ar: product.nameAr,
+      legacy: product.name,
+    });
+    const category = categoryLocalized(product.categoryId);
     return {
       id: product.id,
-      name: product.name,
+      name: names.primary,
+      nameEn: names.en,
+      nameAr: names.ar,
       thumbnail:
         product.media.find((item) => item.isThumbnail)?.url ??
         product.media[0]?.url ??
         '',
-      category: categoryName(product.categoryId),
+      category: category.primary,
+      categoryEn: category.en,
+      categoryAr: category.ar,
       backgroundImage: categoryBackgroundImage(product.categoryId),
       price: product.price,
       finalPrice: promotion.finalPrice,
@@ -188,15 +215,32 @@ export class StorefrontCatalogService {
   private toStorefrontDetail(product: ProductDocument) {
     const hasVariants = product.variants.length > 0;
     const promotion = resolvePromotionPrice(product.price, product);
+    const names = resolveLocalizedPair({
+      en: product.nameEn,
+      ar: product.nameAr,
+      legacy: product.name,
+    });
+    const descriptions = resolveLocalizedPair({
+      en: product.descriptionEn,
+      ar: product.descriptionAr,
+      legacy: product.description,
+    });
+    const category = categoryLocalized(product.categoryId);
     return {
       id: product.id,
-      name: product.name,
+      name: names.primary,
+      nameEn: names.en,
+      nameAr: names.ar,
       categoryId: product.categoryId ? String(product.categoryId) : null,
-      category: categoryName(product.categoryId),
+      category: category.primary,
+      categoryEn: category.en,
+      categoryAr: category.ar,
       backgroundImage: categoryBackgroundImage(product.categoryId),
       price: product.price,
       finalPrice: promotion.finalPrice,
-      description: product.description,
+      description: descriptions.primary,
+      descriptionEn: descriptions.en,
+      descriptionAr: descriptions.ar,
       isAvailable: product.isAvailable,
       isNewProduct: product.isNewProduct,
       ...storefrontMerchandising(product, promotion),
@@ -292,12 +336,24 @@ function storefrontMerchandising(
   return fields;
 }
 
-function categoryName(value: unknown): string {
-  if (value && typeof value === 'object' && 'name' in value) {
-    const name = value.name;
-    return typeof name === 'string' ? name : '';
+function categoryLocalized(value: unknown): {
+  en: string;
+  ar: string;
+  primary: string;
+} {
+  if (value && typeof value === 'object') {
+    const record = value as {
+      name?: unknown;
+      nameEn?: unknown;
+      nameAr?: unknown;
+    };
+    return resolveLocalizedPair({
+      en: typeof record.nameEn === 'string' ? record.nameEn : '',
+      ar: typeof record.nameAr === 'string' ? record.nameAr : '',
+      legacy: typeof record.name === 'string' ? record.name : '',
+    });
   }
-  return '';
+  return { en: '', ar: '', primary: '' };
 }
 
 function categoryBackgroundImage(value: unknown): string {

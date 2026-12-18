@@ -8,8 +8,15 @@ export type CategoryDocument = HydratedDocument<Category> & {
 
 @Schema({ timestamps: true, collection: 'categories' })
 export class Category {
+  /** Canonical English name (also used for sorting / slug). */
   @Prop({ required: true, trim: true })
   name: string;
+
+  @Prop({ default: '', trim: true })
+  nameEn: string;
+
+  @Prop({ default: '', trim: true })
+  nameAr: string;
 
   @Prop({ default: '' })
   imageUrl: string;

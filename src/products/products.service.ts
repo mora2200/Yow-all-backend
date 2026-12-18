@@ -27,6 +27,7 @@ import { ProductDiscountType } from '../common/enums/product-discount-type.enum'
 import { isDuplicateKeyError } from '../common/utils/mongo';
 import { mapToRecord } from '../common/utils/map-record';
 import { parseObjectId } from '../common/utils/object-id';
+import { resolveLocalizedPair } from '../common/utils/locale-label';
 import {
   normalizeDiscountValue,
   resolvePromotionPrice,
@@ -42,6 +43,8 @@ import {
 
 interface ProductPersistence {
   name: string;
+  nameEn: string;
+  nameAr: string;
   categoryId: Types.ObjectId | null;
   price: number;
   costPrice: number;
@@ -56,6 +59,8 @@ interface ProductPersistence {
   hotDealStartDate: Date | null;
   hotDealEndDate: Date | null;
   description: string;
+  descriptionEn: string;
+  descriptionAr: string;
   isAvailable: boolean;
   isNewProduct: boolean;
   isBestSeller: boolean;
@@ -118,7 +123,7 @@ export class ProductsService {
         .sort({ createdAt: -1 })
         .skip(skip)
         .limit(pageSize)
-        .populate('categoryId', 'name')
+        .populate('categoryId', 'name nameEn nameAr')
         .exec(),
       this.productModel.countDocuments().exec(),
     ]);
@@ -367,8 +372,21 @@ export class ProductsService {
     const hotDealDiscountType =
       dto.hotDealDiscountType ?? ProductDiscountType.None;
 
+    const names = resolveLocalizedPair({
+      en: dto.nameEn,
+      ar: dto.nameAr,
+      legacy: dto.name,
+    });
+    const descriptions = resolveLocalizedPair({
+      en: dto.descriptionEn,
+      ar: dto.descriptionAr,
+      legacy: dto.description,
+    });
+
     return {
-      name: dto.name.trim(),
+      name: names.primary,
+      nameEn: names.en,
+      nameAr: names.ar,
       categoryId,
       price: dto.price,
       costPrice: dto.costPrice,
@@ -388,7 +406,9 @@ export class ProductsService {
       ),
       hotDealStartDate: dto.hotDealStartDate ?? null,
       hotDealEndDate: dto.hotDealEndDate ?? null,
-      description: dto.description ?? '',
+      description: descriptions.primary,
+      descriptionEn: descriptions.en,
+      descriptionAr: descriptions.ar,
       isAvailable: dto.isAvailable,
       isNewProduct: dto.isNewProduct,
       isBestSeller: dto.isBestSeller ?? false,
@@ -505,11 +525,21 @@ export class ProductsService {
     const channelBreakdown = this.channelBreakdown(product);
     const total = sumChannelStock(channelBreakdown);
     const promotion = resolvePromotionPrice(product.price, product);
+    const names = resolveLocalizedPair({
+      en: product.nameEn,
+      ar: product.nameAr,
+      legacy: product.name,
+    });
+    const category = categoryLocalized(product.categoryId);
     return {
       id: product.id,
-      name: product.name,
+      name: names.primary,
+      nameEn: names.en,
+      nameAr: names.ar,
       thumbnail: product.media[0]?.url ?? '',
-      category: categoryName(product.categoryId),
+      category: category.primary,
+      categoryEn: category.en,
+      categoryAr: category.ar,
       price: product.price,
       finalPrice: promotion.finalPrice,
       isAvailable: product.isAvailable,
@@ -534,9 +564,21 @@ export class ProductsService {
     const hotDealDiscountType =
       product.hotDealDiscountType ?? ProductDiscountType.None;
     const promotion = resolvePromotionPrice(product.price, product);
+    const names = resolveLocalizedPair({
+      en: product.nameEn,
+      ar: product.nameAr,
+      legacy: product.name,
+    });
+    const descriptions = resolveLocalizedPair({
+      en: product.descriptionEn,
+      ar: product.descriptionAr,
+      legacy: product.description,
+    });
     return {
       id: product.id,
-      name: product.name,
+      name: names.primary,
+      nameEn: names.en,
+      nameAr: names.ar,
       categoryId: product.categoryId ? String(product.categoryId) : null,
       price: product.price,
       costPrice: product.costPrice,
@@ -559,7 +601,9 @@ export class ProductsService {
       finalPrice: promotion.finalPrice,
       isHotDealActive: promotion.isHotDealActive,
       isSaleActive: promotion.isSaleActive,
-      description: product.description,
+      description: descriptions.primary,
+      descriptionEn: descriptions.en,
+      descriptionAr: descriptions.ar,
       isAvailable: product.isAvailable,
       isNewProduct: product.isNewProduct,
       isBestSeller: product.isBestSeller ?? false,
@@ -607,12 +651,24 @@ export class ProductsService {
   }
 }
 
-function categoryName(value: unknown): string {
-  if (value && typeof value === 'object' && 'name' in value) {
-    const name = value.name;
-    return typeof name === 'string' ? name : '';
+function categoryLocalized(value: unknown): {
+  en: string;
+  ar: string;
+  primary: string;
+} {
+  if (value && typeof value === 'object') {
+    const record = value as {
+      name?: unknown;
+      nameEn?: unknown;
+      nameAr?: unknown;
+    };
+    return resolveLocalizedPair({
+      en: typeof record.nameEn === 'string' ? record.nameEn : '',
+      ar: typeof record.nameAr === 'string' ? record.nameAr : '',
+      legacy: typeof record.name === 'string' ? record.name : '',
+    });
   }
-  return '';
+  return { en: '', ar: '', primary: '' };
 }
 
 function escapeRegex(value: string): string {

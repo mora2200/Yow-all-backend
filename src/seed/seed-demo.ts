@@ -213,32 +213,38 @@ async function main() {
   // --- Categories ---
   const categoryDefs = [
     {
-      name: 'Home Organization | تنظيم المنزل',
+      nameEn: 'Home Organization',
+      nameAr: 'تنظيم المنزل',
       imageSeed: 'cat-home',
       bgSeed: 'cat-home-bg',
     },
     {
-      name: 'Kitchen Gadgets | أدوات المطبخ',
+      nameEn: 'Kitchen Gadgets',
+      nameAr: 'أدوات المطبخ',
       imageSeed: 'cat-kitchen',
       bgSeed: 'cat-kitchen-bg',
     },
     {
-      name: 'Car Accessories | إكسسوارات السيارات',
+      nameEn: 'Car Accessories',
+      nameAr: 'إكسسوارات السيارات',
       imageSeed: 'cat-car',
       bgSeed: 'cat-car-bg',
     },
     {
-      name: 'Cleaning Solutions | حلول التنظيف',
+      nameEn: 'Cleaning Solutions',
+      nameAr: 'حلول التنظيف',
       imageSeed: 'cat-clean',
       bgSeed: 'cat-clean-bg',
     },
     {
-      name: 'Smart Tools | أدوات ذكية',
+      nameEn: 'Smart Tools',
+      nameAr: 'أدوات ذكية',
       imageSeed: 'cat-smart',
       bgSeed: 'cat-smart-bg',
     },
     {
-      name: 'Personal Care | العناية الشخصية',
+      nameEn: 'Personal Care',
+      nameAr: 'العناية الشخصية',
       imageSeed: 'cat-care',
       bgSeed: 'cat-care-bg',
     },
@@ -248,10 +254,18 @@ async function main() {
   for (let i = 0; i < categoryDefs.length; i += 1) {
     const def = categoryDefs[i];
     const doc = await CategoryModel.findOneAndUpdate(
-      { name: def.name },
+      {
+        $or: [
+          { nameEn: def.nameEn },
+          { name: def.nameEn },
+          { name: `${def.nameEn} | ${def.nameAr}` },
+        ],
+      },
       {
         $set: {
-          name: def.name,
+          name: def.nameEn,
+          nameEn: def.nameEn,
+          nameAr: def.nameAr,
           imageUrl: pickImage(categoryImages, i, def.imageSeed, 600, 600),
           backgroundImage: pickImage(
             categoryImages,
@@ -284,17 +298,24 @@ async function main() {
   const hotEnd = daysFromNow(14);
 
   // --- Products ---
-  type ProductSeed = Record<string, unknown> & { sku?: string | null };
+  type ProductSeed = Record<string, unknown> & {
+    sku?: string | null;
+    nameEn: string;
+    nameAr: string;
+    descriptionEn: string;
+    descriptionAr: string;
+  };
 
   const productSeeds: ProductSeed[] = [
     {
-      name: 'Modular Storage Cubes | مكعبات تخزين معيارية',
+      nameEn: 'Modular Storage Cubes',
+      nameAr: 'مكعبات تخزين معيارية',
       sku: 'DEMO-HOME-001',
       categoryId: catHome._id,
       price: 349,
       costPrice: 180,
-      description:
-        'Stackable organizers for closets and shelves. / مكعبات قابلة للتكديس للخزائن والأرفف.',
+      descriptionEn: 'Stackable organizers for closets and shelves.',
+      descriptionAr: 'مكعبات قابلة للتكديس للخزائن والأرفف.',
       isAvailable: true,
       isNewProduct: false,
       isBestSeller: true,
@@ -309,13 +330,14 @@ async function main() {
       ],
     },
     {
-      name: 'Under-Sink Expandable Rack | رف قابل للتوسيع تحت الحوض',
+      nameEn: 'Under-Sink Expandable Rack',
+      nameAr: 'رف قابل للتوسيع تحت الحوض',
       sku: 'DEMO-HOME-002',
       categoryId: catHome._id,
       price: 199,
       costPrice: 90,
-      description:
-        'Two-tier expandable rack for cleaning supplies. / رف بطابقين للمنظفات.',
+      descriptionEn: 'Two-tier expandable rack for cleaning supplies.',
+      descriptionAr: 'رف بطابقين للمنظفات.',
       isAvailable: true,
       isNewProduct: true,
       isBestSeller: false,
@@ -330,13 +352,14 @@ async function main() {
       ],
     },
     {
-      name: 'Silicone Spatula Set | طقم ملاعق سيليكون',
+      nameEn: 'Silicone Spatula Set',
+      nameAr: 'طقم ملاعق سيليكون',
       sku: 'DEMO-KIT-001',
       categoryId: catKitchen._id,
       price: 129,
       costPrice: 45,
-      description:
-        'Heat-resistant 5-piece silicone spatula set. / طقم 5 قطع مقاوم للحرارة.',
+      descriptionEn: 'Heat-resistant 5-piece silicone spatula set.',
+      descriptionAr: 'طقم 5 قطع مقاوم للحرارة.',
       isAvailable: true,
       isNewProduct: false,
       isBestSeller: false,
@@ -356,13 +379,14 @@ async function main() {
       ],
     },
     {
-      name: 'Electric Milk Frother | مضرب حليب كهربائي',
+      nameEn: 'Electric Milk Frother',
+      nameAr: 'مضرب حليب كهربائي',
       sku: 'DEMO-KIT-002',
       categoryId: catKitchen._id,
       price: 279,
       costPrice: 120,
-      description:
-        'USB-rechargeable frother for coffee & matcha. / مضرب قابل للشحن للقهوة والماتشا.',
+      descriptionEn: 'USB-rechargeable frother for coffee & matcha.',
+      descriptionAr: 'مضرب قابل للشحن للقهوة والماتشا.',
       isAvailable: true,
       isNewProduct: true,
       isBestSeller: false,
@@ -382,13 +406,14 @@ async function main() {
       ],
     },
     {
-      name: 'Magnetic Phone Mount | حامل هاتف مغناطيسي',
+      nameEn: 'Magnetic Phone Mount',
+      nameAr: 'حامل هاتف مغناطيسي',
       sku: 'DEMO-CAR-001',
       categoryId: catCar._id,
       price: 159,
       costPrice: 55,
-      description:
-        'Dashboard magnetic mount for smartphones. / حامل مغناطيسي للوحة القيادة.',
+      descriptionEn: 'Dashboard magnetic mount for smartphones.',
+      descriptionAr: 'حامل مغناطيسي للوحة القيادة.',
       isAvailable: true,
       isNewProduct: false,
       isBestSeller: true,
@@ -408,13 +433,14 @@ async function main() {
       ],
     },
     {
-      name: 'Trunk Organizer Bag | منظم شنطة السيارة',
+      nameEn: 'Trunk Organizer Bag',
+      nameAr: 'منظم شنطة السيارة',
       sku: 'DEMO-CAR-002',
       categoryId: catCar._id,
       price: 249,
       costPrice: 110,
-      description:
-        'Collapsible trunk organizer with cool compartment. / منظم قابل للطي مع جزء تبريد.',
+      descriptionEn: 'Collapsible trunk organizer with cool compartment.',
+      descriptionAr: 'منظم قابل للطي مع جزء تبريد.',
       isAvailable: true,
       isNewProduct: false,
       isBestSeller: false,
@@ -434,13 +460,14 @@ async function main() {
       ],
     },
     {
-      name: 'Microfiber Cleaning Kit | طقم تنظيف مايكروفايبر',
+      nameEn: 'Microfiber Cleaning Kit',
+      nameAr: 'طقم تنظيف مايكروفايبر',
       sku: 'DEMO-CLN-001',
       categoryId: catClean._id,
       price: 99,
       costPrice: 35,
-      description:
-        '12-cloth kit for glass, dust, and polish. / طقم 12 قطعة للزجاج والغبار والتلميع.',
+      descriptionEn: '12-cloth kit for glass, dust, and polish.',
+      descriptionAr: 'طقم 12 قطعة للزجاج والغبار والتلميع.',
       isAvailable: true,
       isNewProduct: false,
       isBestSeller: false,
@@ -455,13 +482,14 @@ async function main() {
       ],
     },
     {
-      name: 'Smart Digital Torque Wrench | مفتاح عزم رقمي ذكي',
+      nameEn: 'Smart Digital Torque Wrench',
+      nameAr: 'مفتاح عزم رقمي ذكي',
       sku: 'DEMO-SMT-001',
       categoryId: catSmart._id,
       price: 899,
       costPrice: 420,
-      description:
-        'Bluetooth torque wrench with app alerts. / مفتاح عزم بلوتوث مع تنبيهات التطبيق.',
+      descriptionEn: 'Bluetooth torque wrench with app alerts.',
+      descriptionAr: 'مفتاح عزم بلوتوث مع تنبيهات التطبيق.',
       isAvailable: true,
       isNewProduct: true,
       isBestSeller: false,
@@ -476,13 +504,14 @@ async function main() {
       ],
     },
     {
-      name: 'LED Makeup Mirror | مرآة مكياج LED',
+      nameEn: 'LED Makeup Mirror',
+      nameAr: 'مرآة مكياج LED',
       sku: 'DEMO-CARE-001',
       categoryId: catCare._id,
       price: 329,
       costPrice: 140,
-      description:
-        '3-color LED mirror with touch dimmer. / مرآة LED بـ 3 ألوان وتعتيم لمس.',
+      descriptionEn: '3-color LED mirror with touch dimmer.',
+      descriptionAr: 'مرآة LED بـ 3 ألوان وتعتيم لمس.',
       isAvailable: true,
       isNewProduct: false,
       isBestSeller: true,
@@ -498,13 +527,14 @@ async function main() {
     },
     // Variants: Color + Size with omnichannel stock
     {
-      name: 'Yow Everyday Tee | تي شيرت يومي',
+      nameEn: 'Yow Everyday Tee',
+      nameAr: 'تي شيرت يومي',
       sku: null,
       categoryId: catCare._id,
       price: 199,
       costPrice: 70,
-      description:
-        'Soft cotton tee with Color + Size variants. / تي شيرت قطن ناعم بألوان ومقاسات.',
+      descriptionEn: 'Soft cotton tee with Color + Size variants.',
+      descriptionAr: 'تي شيرت قطن ناعم بألوان ومقاسات.',
       isAvailable: true,
       isNewProduct: true,
       isBestSeller: false,
@@ -572,13 +602,14 @@ async function main() {
     },
     // Out of stock
     {
-      name: 'Travel Steam Iron | مكواة بخار للسفر',
+      nameEn: 'Travel Steam Iron',
+      nameAr: 'مكواة بخار للسفر',
       sku: 'DEMO-OOS-001',
       categoryId: catHome._id,
       price: 459,
       costPrice: 210,
-      description:
-        'Compact travel iron — currently out of stock. / مكواة سفر مدمجة — غير متوفرة حالياً.',
+      descriptionEn: 'Compact travel iron — currently out of stock.',
+      descriptionAr: 'مكواة سفر مدمجة — غير متوفرة حالياً.',
       isAvailable: true,
       isNewProduct: false,
       isBestSeller: false,
@@ -594,13 +625,14 @@ async function main() {
     },
     // Inactive / draft
     {
-      name: 'Draft Bamboo Cutlery Set | طقم معالق خيزران (مسودة)',
+      nameEn: 'Draft Bamboo Cutlery Set',
+      nameAr: 'طقم معالق خيزران (مسودة)',
       sku: 'DEMO-DRAFT-001',
       categoryId: catKitchen._id,
       price: 89,
       costPrice: 30,
-      description:
-        'Draft product hidden from storefront. / منتج مسودة مخفي عن المتجر.',
+      descriptionEn: 'Draft product hidden from storefront.',
+      descriptionAr: 'منتج مسودة مخفي عن المتجر.',
       isAvailable: false,
       isNewProduct: false,
       isBestSeller: false,
@@ -621,13 +653,28 @@ async function main() {
     const filter =
       seed.sku != null
         ? { sku: seed.sku }
-        : { name: seed.name as string, 'combinations.0': { $exists: true } };
+        : {
+            $or: [
+              { nameEn: seed.nameEn },
+              { name: seed.nameEn },
+              { name: `${seed.nameEn} | ${seed.nameAr}` },
+            ],
+            'combinations.0': { $exists: true },
+          };
+
+    const { nameEn, nameAr, descriptionEn, descriptionAr, ...rest } = seed;
 
     const doc = await ProductModel.findOneAndUpdate(
       filter,
       {
         $set: {
-          ...seed,
+          ...rest,
+          name: nameEn,
+          nameEn,
+          nameAr,
+          description: descriptionEn,
+          descriptionEn,
+          descriptionAr,
           fulfillmentType: FulfillmentType.InHouse,
           isOnSale: seed.isOnSale ?? false,
           saleDiscountType:

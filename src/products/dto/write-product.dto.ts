@@ -152,7 +152,25 @@ export class WriteProductDto {
   @IsString()
   @MinLength(2)
   @MaxLength(120)
-  name: string;
+  nameEn: string;
+
+  @Transform(({ value }: { value: unknown }) =>
+    typeof value === 'string' ? value.trim() : value,
+  )
+  @IsString()
+  @MinLength(2)
+  @MaxLength(120)
+  nameAr: string;
+
+  /** @deprecated Prefer nameEn. Kept for older admin clients. */
+  @IsOptional()
+  @Transform(({ value }: { value: unknown }) =>
+    typeof value === 'string' ? value.trim() : value,
+  )
+  @IsString()
+  @MinLength(2)
+  @MaxLength(120)
+  name?: string;
 
   @Transform(({ value }: { value: unknown }) =>
     value === '' || value === undefined ? null : value,
@@ -238,7 +256,23 @@ export class WriteProductDto {
   )
   @IsString()
   @MaxLength(2000)
-  description: string;
+  descriptionEn: string;
+
+  @Transform(({ value }: { value: unknown }) =>
+    typeof value === 'string' ? value : value == null ? '' : value,
+  )
+  @IsString()
+  @MaxLength(2000)
+  descriptionAr: string;
+
+  /** @deprecated Prefer descriptionEn. Kept for older admin clients. */
+  @IsOptional()
+  @Transform(({ value }: { value: unknown }) =>
+    typeof value === 'string' ? value : value == null ? '' : value,
+  )
+  @IsString()
+  @MaxLength(2000)
+  description?: string;
 
   @IsBoolean()
   isAvailable: boolean;

@@ -97,8 +97,15 @@ export const ProductCombinationSchema =
   toObject: { virtuals: true },
 })
 export class Product {
+  /** Canonical English name (sorting / search / legacy clients). */
   @Prop({ required: true, trim: true, minlength: 2, maxlength: 120 })
   name: string;
+
+  @Prop({ default: '', trim: true, maxlength: 120 })
+  nameEn: string;
+
+  @Prop({ default: '', trim: true, maxlength: 120 })
+  nameAr: string;
 
   @Prop({ type: Types.ObjectId, ref: 'Category', default: null })
   categoryId: Types.ObjectId | null;
@@ -149,6 +156,12 @@ export class Product {
 
   @Prop({ default: '', maxlength: 2000 })
   description: string;
+
+  @Prop({ default: '', maxlength: 2000 })
+  descriptionEn: string;
+
+  @Prop({ default: '', maxlength: 2000 })
+  descriptionAr: string;
 
   @Prop({ required: true, default: true })
   isAvailable: boolean;
