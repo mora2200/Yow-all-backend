@@ -23,6 +23,13 @@ export class StorefrontProductsQueryDto {
   category?: string;
 
   @IsOptional()
+  @Transform(({ value }: { value: unknown }) =>
+    typeof value === 'string' ? value.trim() : value,
+  )
+  @IsString()
+  q?: string;
+
+  @IsOptional()
   @IsIn(SORT_OPTIONS)
   sort?: StorefrontProductSort;
 

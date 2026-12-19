@@ -29,3 +29,6 @@ export class Category {
 }
 
 export const CategorySchema = SchemaFactory.createForClass(Category);
+
+CategorySchema.index({ nameEn: 1 });
+CategorySchema.index({ nameAr: 1 });

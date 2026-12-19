@@ -54,6 +54,37 @@ export class StorefrontCatalogService {
 
   async listProducts(query: StorefrontProductsQueryDto) {
     const filter: QueryFilter<Product> = { isAvailable: true };
+    const q = query.q?.trim();
+    if (q) {
+      const regex = new RegExp(escapeRegex(q), 'i');
+      const matchedCategories = await this.categoryModel
+        .find({
+          $or: [
+            { name: regex },
+            { nameEn: regex },
+            { nameAr: regex },
+          ],
+        })
+        .select('_id')
+        .lean()
+        .exec();
+      const categoryIds = matchedCategories.map((category) => category._id);
+      filter.$and = [
+        {
+          $or: [
+            { name: regex },
+            { nameEn: regex },
+            { nameAr: regex },
+            { description: regex },
+            { descriptionEn: regex },
+            { descriptionAr: regex },
+            { sku: regex },
+            { 'combinations.sku': regex },
+            ...(categoryIds.length ? [{ categoryId: { $in: categoryIds } }] : []),
+          ],
+        },
+      ];
+    }
     if (query.category) {
       const categoryId = await this.resolveCategoryId(query.category);
       if (categoryId) {
@@ -409,6 +440,10 @@ function sortStorefrontItems<
     }
     return 0;
   });
+}
+
+function escapeRegex(value: string): string {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
 
 function sortSpec(sort?: StorefrontProductSort): Record<string, 1 | -1> {

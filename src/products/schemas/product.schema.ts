@@ -224,6 +224,10 @@ ProductCombinationSchema.virtual('finalPrice').get(function (
   return resolvePromotionPrice(this.price, product).finalPrice;
 });
 
+ProductSchema.index({ isAvailable: 1, categoryId: 1 });
+ProductSchema.index({ nameEn: 1 });
+ProductSchema.index({ nameAr: 1 });
+
 ProductSchema.index(
   { sku: 1 },
   {
